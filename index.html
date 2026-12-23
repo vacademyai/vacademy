@@ -137,7 +137,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <label class="lab small" for="rPass">Contraseña <span class="hint">(mínimo 6 caracteres)</span></label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required>
         <div class="row"><div style="flex:1 1 140px"><label class="lab small" for="rApp">App donde trabajas</label><input id="rApp" list="appList2" maxlength="30" placeholder="Ej: LivChat"><datalist id="appList2"><option>LivChat</option><option>Stripchat</option><option>Chaturbate</option><option>BongaCams</option><option>CamSoda</option><option>OnlyFans</option></datalist></div><div style="flex:1 1 120px"><label class="lab small" for="rCountry">País</label><input id="rCountry" maxlength="30" placeholder="Ej: Colombia"></div></div>
         <label class="chk small"><input type="checkbox" id="rAge"><span>Confirmo que soy mayor de 18 años.</span></label>
-        <label class="chk small"><input type="checkbox" id="rData"><span>Autorizo a Club Vangi a guardar y usar mis datos (nombre, WhatsApp, correo, app y país) para darme acceso a VAcademy y contactarme sobre sus servicios, según la Ley 1581 de 2012. Puedo pedir que los corrijan o borren escribiendo al WhatsApp +57 300 149 6813.</span></label>
+        <label class="chk small"><input type="checkbox" id="rData"><span>Acepto que VAcademy guarde mis datos para crear mi cuenta y enviarme novedades de la academia. Puedo pedir que se corrijan o eliminen cuando quiera por WhatsApp. <span class="mute">(Ley 1581 de 2012)</span></span></label>
         <button class="btn" type="submit" style="width:100%;margin-top:8px">Crear mi cuenta</button>
       </form>
       <form id="fLog" class="gform" novalidate hidden>
@@ -579,8 +579,8 @@ const hits=PRIO.filter(k=>{const s=SIT.find(x=>x[0]===k);return s&&s[2]&&s[2].te
 function showRep(){const b=$('#repBox');b.style.transition='none';b.style.outline='2px solid var(--gold)';b.style.borderRadius='16px';b.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{b.style.outline=''},1200);toast('Aquí están tus ideas')}
 
 
-/* ---------- Respuestas a su mensaje (Claude) ---------- */
-let SAMPLE=null;try{if(window.claude&&claude.use)claude.use('sample').then(x=>{SAMPLE=x}).catch(()=>{})}catch(e){}
+/* ---------- Respuestas a su mensaje ---------- */
+let SAMPLE=null;
 let aiCtl=null;
 async function aiReply(msg){const box=$('#aiBox');
 if(!SAMPLE){box.innerHTML='';return}
@@ -812,7 +812,7 @@ $('#fReg').addEventListener('submit',async e=>{e.preventDefault();
   if(!name||!wa||!email||!pass)return msg('Llena tu nombre, WhatsApp, correo y contraseña.');
   if(!/^\+?[\d\s()-]{7,20}$/.test(wa))return msg('Escribe tu WhatsApp con código de país, solo números. Ej: +57 300 000 0000');
   if(!$('#rAge').checked)return msg('Debes confirmar que eres mayor de 18 años.');
-  if(!$('#rData').checked)return msg('Debes autorizar el uso de tus datos para crear tu cuenta.');
+  if(!$('#rData').checked)return msg('Para crear tu cuenta debes aceptar el uso de tus datos.');
   msg('Creando tu cuenta…');
   try{const c=await A.createUserWithEmailAndPassword(auth,email,pass);
     const kit=window.VAK.getS();
