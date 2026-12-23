@@ -155,6 +155,15 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <button class="btn" type="submit" style="width:100%;margin-top:8px">Entrar</button>
         <button class="btn ghost sm" type="button" id="forgot" style="width:100%;margin-top:10px">Olvidé mi contraseña</button>
       </form>
+      </div>
+    <div id="gateVerify" hidden>
+      <h2 style="font-size:24px;text-align:center;margin-bottom:10px">Verifica tu correo</h2>
+      <p style="text-align:center">Te enviamos un enlace a <b id="vMail"></b>. Ábrelo para activar tu cuenta. Revisa también la carpeta de spam o promociones.</p>
+      <button class="btn" type="button" id="gvDone" style="width:100%;margin-top:16px">Ya verifiqué mi correo</button>
+      <button class="btn ghost sm" type="button" id="gvResend" style="width:100%;margin-top:10px">Reenviar el correo</button>
+      <button class="btn ghost sm" type="button" id="gvOut" style="width:100%;margin-top:10px">Usar otra cuenta</button>
+    </div>
+    <div>
       <p class="small" id="gateMsg" role="status" style="margin-top:12px;color:var(--gold2);min-height:1.4em"></p>
     </div>
     <p class="mute small" style="text-align:center;margin-top:14px">¿Problemas para entrar? <a href="https://wa.me/573001496813?text=Hola%2C%20tengo%20un%20problema%20con%20VAcademy" target="_blank" rel="noopener">WhatsApp +57 300 149 6813</a></p>
@@ -841,8 +850,15 @@ $('#forgot').onclick=async()=>{const m=$('#lEmail').value.trim();if(!m)return ms
 window.VA_SAVE=s=>{if(!uid)return;clearTimeout(timer);timer=setTimeout(async()=>{const j=JSON.stringify(s);if(j===lastJSON)return;
   try{await F.setDoc(F.doc(db,'users',uid),{kit:JSON.parse(j),updatedAt:F.serverTimestamp()},{merge:true});lastJSON=j;window.VAK.status('Guardado ✓')}catch(e){window.VAK.status('No se pudo guardar, revisa tu internet')}},1200)};
 $('#logout').onclick=async()=>{await A.signOut(auth)};
-A.onAuthStateChanged(auth,async u=>{$('#gateLoading').hidden=true;$('#gateForms').hidden=false;
-  if(!u){uid=null;window.VAK.reset();$('#fReg').reset();$('#fLog').reset();showGate(true);return}
+$('#gvOut').onclick=async()=>{msg('');await A.signOut(auth)};
+$('#gvResend').onclick=async()=>{try{await A.sendEmailVerification(auth.currentUser);msg('Listo, te enviamos otro correo. Puede tardar unos minutos.')}catch(e){msg(em(e))}};
+$('#gvDone').onclick=async()=>{msg('Revisando…');try{await auth.currentUser.reload();if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);msg('');handleUser(auth.currentUser)}else msg('Todavía no vemos tu correo verificado. Abre el enlace que te enviamos y vuelve a tocar el botón.')}catch(e){msg(em(e))}};
+const verifyView=on=>{$('#gateVerify').hidden=!on;$('#gateForms').hidden=on};
+A.onAuthStateChanged(auth,u=>handleUser(u));
+async function handleUser(u){$('#gateLoading').hidden=true;
+  if(!u){uid=null;window.VAK.reset();$('#fReg').reset();$('#fLog').reset();verifyView(false);showGate(true);return}
+  if(!u.emailVerified){uid=null;window.VAK.reset();$('#vMail').textContent=u.email;verifyView(true);showGate(true);return}
+  verifyView(false);
   msg('Cargando tu información…');try{const snap=await withTO(F.getDoc(F.doc(db,'users',u.uid)),15000);const d=snap.exists()?snap.data():{};if(!snap.exists()){F.setDoc(F.doc(db,'users',u.uid),{email:u.email,createdAt:F.serverTimestamp()},{merge:true}).catch(e=>console.error('VAcademy',e))}
     uid=u.uid;lastJSON=JSON.stringify(d.kit||{});
     if(d.kit)window.VAK.setS(d.kit);
@@ -850,7 +866,7 @@ A.onAuthStateChanged(auth,async u=>{$('#gateLoading').hidden=true;$('#gateForms'
     $('#who').textContent='Hola, '+(d.name||u.email).split(' ')[0];
     if(u.email===ADMIN)enableAdmin();
     msg('');showGate(false);
-  }catch(e){msg(em(e));showGate(true)}});
+  }catch(e){msg(em(e));showGate(true)}}
 /* ---- admin ---- */
 let rows=[];
 const fmt=t=>t&&t.toDate?t.toDate().toLocaleDateString('es-CO'):'';
