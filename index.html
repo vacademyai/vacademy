@@ -797,12 +797,14 @@ const cfg={apiKey:"AIzaSyB9Qwfw_6QCoPErTZt7qaEQc6wrFQOY4xc",authDomain:"vacademy
 const $=s=>document.querySelector(s);
 const msg=t=>{$('#gateMsg').textContent=t};
 const ERR={'auth/email-already-in-use':'Ese correo ya tiene cuenta. Toca «Ya tengo cuenta».','auth/invalid-email':'Revisa el correo, parece que está mal escrito.','auth/weak-password':'La contraseña debe tener mínimo 6 caracteres.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'No encontramos una cuenta con ese correo.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.','auth/network-request-failed':'No hay conexión a internet. Revisa tu red.'};
-const em=e=>ERR[e&&e.code]||'Algo salió mal. Inténtalo de nuevo o escríbenos por WhatsApp.';
+const em=e=>{console.error('VAcademy',e);return ERR[e&&e.code]||('Algo salió mal ('+((e&&(e.code||e.message))||'error')+'). Inténtalo de nuevo o escríbenos por WhatsApp.')};
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
+ERR['timeout']='La conexión con la base de datos está tardando demasiado. Si tienes un bloqueador de anuncios, desactívalo para esta página y recarga.';ERR['permission-denied']='La base de datos no dio permiso. Revisa que las reglas de Firestore estén publicadas.';ERR['unavailable']='No hay conexión con la base de datos. Revisa tu internet o desactiva el bloqueador de anuncios.';
 let A,F,auth,db,uid=null,timer=null,lastJSON='';
 try{
   const V='10.14.1';
   const [appM,authM,fsM]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`)]);
-  A=authM;F=fsM;const app=appM.initializeApp(cfg);auth=A.getAuth(app);db=F.getFirestore(app);
+  A=authM;F=fsM;const app=appM.initializeApp(cfg);auth=A.getAuth(app);db=F.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
 }catch(e){$('#gateLoading').textContent='No pudimos conectar con VAcademy. Revisa tu internet y recarga la página.';throw e}
 const showGate=on=>{document.body.classList.toggle('locked',on);$('#authGate').hidden=!on};
 const tab=r=>{$('#fReg').hidden=!r;$('#fLog').hidden=r;$('#tReg').setAttribute('aria-pressed',r);$('#tLog').setAttribute('aria-pressed',!r);msg('')};
@@ -816,7 +818,7 @@ $('#fReg').addEventListener('submit',async e=>{e.preventDefault();
   msg('Creando tu cuenta…');
   try{const c=await A.createUserWithEmailAndPassword(auth,email,pass);
     const kit=window.VAK.getS();
-    await F.setDoc(F.doc(db,'users',c.user.uid),{name,whatsapp:wa,email,app:v('#rApp'),country:v('#rCountry'),adult:true,consent:true,consentText:'Ley 1581 de 2012 - autorización registro VAcademy',createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),kit});
+    await withTO(F.setDoc(F.doc(db,'users',c.user.uid),{name,whatsapp:wa,email,app:v('#rApp'),country:v('#rCountry'),adult:true,consent:true,consentText:'Ley 1581 de 2012 - autorización registro VAcademy',createdAt:F.serverTimestamp(),updatedAt:F.serverTimestamp(),kit}),15000);
     try{await A.sendEmailVerification(c.user)}catch(_){}
   }catch(err){msg(em(err))}});
 $('#fLog').addEventListener('submit',async e=>{e.preventDefault();msg('Entrando…');
@@ -824,18 +826,18 @@ $('#fLog').addEventListener('submit',async e=>{e.preventDefault();msg('Entrando�
 $('#forgot').onclick=async()=>{const m=$('#lEmail').value.trim();if(!m)return msg('Escribe tu correo arriba y vuelve a tocar «Olvidé mi contraseña».');
   try{await A.sendPasswordResetEmail(auth,m);msg('Te enviamos un correo para cambiar tu contraseña. Revisa también spam.')}catch(err){msg(em(err))}};
 window.VA_SAVE=s=>{if(!uid)return;clearTimeout(timer);timer=setTimeout(async()=>{const j=JSON.stringify(s);if(j===lastJSON)return;
-  try{await F.updateDoc(F.doc(db,'users',uid),{kit:JSON.parse(j),updatedAt:F.serverTimestamp()});lastJSON=j;window.VAK.status('Guardado ✓')}catch(e){window.VAK.status('No se pudo guardar, revisa tu internet')}},1200)};
+  try{await F.setDoc(F.doc(db,'users',uid),{kit:JSON.parse(j),updatedAt:F.serverTimestamp()},{merge:true});lastJSON=j;window.VAK.status('Guardado ✓')}catch(e){window.VAK.status('No se pudo guardar, revisa tu internet')}},1200)};
 $('#logout').onclick=async()=>{await A.signOut(auth)};
 A.onAuthStateChanged(auth,async u=>{$('#gateLoading').hidden=true;$('#gateForms').hidden=false;
   if(!u){uid=null;window.VAK.reset();$('#fReg').reset();$('#fLog').reset();showGate(true);return}
-  try{const snap=await F.getDoc(F.doc(db,'users',u.uid));const d=snap.exists()?snap.data():{};
+  msg('Cargando tu información…');try{const snap=await withTO(F.getDoc(F.doc(db,'users',u.uid)),15000);const d=snap.exists()?snap.data():{};if(!snap.exists()){F.setDoc(F.doc(db,'users',u.uid),{email:u.email,createdAt:F.serverTimestamp()},{merge:true}).catch(e=>console.error('VAcademy',e))}
     uid=u.uid;lastJSON=JSON.stringify(d.kit||{});
     if(d.kit)window.VAK.setS(d.kit);
     if(d.app&&!(d.kit&&d.kit.app))window.VAK.patch({app:d.app});
     $('#who').textContent='Hola, '+(d.name||u.email).split(' ')[0];
     if(u.email===ADMIN)enableAdmin();
     msg('');showGate(false);
-  }catch(e){msg('No pudimos cargar tu información. Recarga la página o escríbenos por WhatsApp.');showGate(true)}});
+  }catch(e){msg(em(e));showGate(true)}});
 /* ---- admin ---- */
 let rows=[];
 const fmt=t=>t&&t.toDate?t.toDate().toLocaleDateString('es-CO'):'';
