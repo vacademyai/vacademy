@@ -137,7 +137,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
         <label class="lab small" for="rPass">Contraseña <span class="hint">(mínimo 6 caracteres)</span></label><input id="rPass" type="password" autocomplete="new-password" minlength="6" required>
         <div class="row"><div style="flex:1 1 140px"><label class="lab small" for="rApp">App donde trabajas</label><input id="rApp" list="appList2" maxlength="30" placeholder="Ej: LivChat"><datalist id="appList2"><option>LivChat</option><option>Stripchat</option><option>Chaturbate</option><option>BongaCams</option><option>CamSoda</option><option>OnlyFans</option></datalist></div><div style="flex:1 1 120px"><label class="lab small" for="rCountry">País</label><input id="rCountry" maxlength="30" placeholder="Ej: Colombia"></div></div>
         <label class="chk small"><input type="checkbox" id="rAge"><span>Confirmo que soy mayor de 18 años.</span></label>
-        <label class="chk small"><input type="checkbox" id="rData"><span>Acepto que VAcademy guarde mis datos para crear mi cuenta y enviarme novedades de la academia. <span class="mute">(Ley 1581 de 2012)</span></span></label>
+        <label class="chk small"><input type="checkbox" id="rData"><span>Acepto que VAcademy me envíe novedades de la academia.</span></label>
         <button class="btn" type="submit" style="width:100%;margin-top:8px">Crear mi cuenta</button>
       </form>
       <form id="fLog" class="gform" novalidate hidden>
@@ -812,7 +812,7 @@ $('#fReg').addEventListener('submit',async e=>{e.preventDefault();
   if(!name||!wa||!email||!pass)return msg('Llena tu nombre, WhatsApp, correo y contraseña.');
   if(!/^\+?[\d\s()-]{7,20}$/.test(wa))return msg('Escribe tu WhatsApp con código de país, solo números. Ej: +57 300 000 0000');
   if(!$('#rAge').checked)return msg('Debes confirmar que eres mayor de 18 años.');
-  if(!$('#rData').checked)return msg('Para crear tu cuenta debes aceptar el uso de tus datos.');
+  if(!$('#rData').checked)return msg('Para crear tu cuenta debes aceptar recibir novedades de la academia.');
   msg('Creando tu cuenta…');
   try{const c=await A.createUserWithEmailAndPassword(auth,email,pass);
     const kit=window.VAK.getS();
